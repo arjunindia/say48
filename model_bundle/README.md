@@ -1,6 +1,6 @@
 ---
 license: other
-license_name: NeuTTS Open License 1.0 (see Licenses below)
+license_name: neutts-open-license-1.0
 base_model: neuphonic/neutts-mini-1
 pipeline_tag: text-to-speech
 tags:
