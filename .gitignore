@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Build outputs
+build/
+dist/
+native/build/
+src/say48/_sr*.so
+src/say48/_sr*.pyd
+
+# Local app data / generated audio
+artifacts/
+say48d.log
+*.wav
+!tests/fixtures/test16k.wav
+
+# Model binaries are distributed via GitHub Releases / Hugging Face, not git.
+# Cloned voice vectors stay local on purpose.
+*.mtv
+*.mtvx
+model_bundle/*.ttsrx
+model_bundle/*.gguf
+model_bundle/sr/*.pth
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+{
+  "name": "NeuTTS Mini 1",
+  "backbone": "neutts-backbone-q8_0.gguf",
+  "decoder": "neutts-decoder-q8_0.gguf",
+  "sample_rate": 24000,
+  "languages": ["en", "fr", "de", "es", "pt", "it", "ko", "zh", "ja"]
+}

@@ -1,0 +1,70 @@
+{
+  "format": "say48-model-bundle",
+  "format_version": 1,
+  "created": "2026-12-24T08:53:25+00:00",
+  "bundle_file": "say48.ttsrx",
+  "components": {
+    "tts": {
+      "engine": "NeuTTS Mini 1 (neuphonic/neutts-mini-1)",
+      "hf_revision": "0d00c58515ae2063ef41a9781a64005a0bab6ed0",
+      "backbone": "neutts-backbone-q8_0.gguf",
+      "decoder": "neutts-decoder-q8_0.gguf",
+      "voice_encoder": "neutts-voice-encoder-q8_0.gguf",
+      "note": "q8_0 GGUF, consumed by the neutts engine; see apps/neutts in the code repo"
+    },
+    "sr": {
+      "engine": "HierSpeech++ SpeechSR-48k (16 kHz -> 48 kHz), exported fp32 for the C engine",
+      "exported_weights": "sr/speechsr_f32.bin + sr/speechsr_f32.txt",
+      "original_checkpoint": "sr/G_100000.pth + sr/config.json"
+    },
+    "voice": null,
+    "voice_note": "No cloned voice files ship in this bundle; use a stock voice or clone your own with say48.clone_voice()."
+  },
+  "licenses": {
+    "tts": "NeuTTS Open License 1.0 - gated upstream; confirm redistribution rights before publishing",
+    "sr": "HierSpeech++ (see code repo LICENSES / upstream)",
+    "code": "MIT (say48 code repository)"
+  },
+  "files": {
+    "README.md": {
+      "sha256": "86291b6df7deb7c2ef04bb957495dc222a13b761a879f0a994c2ac67af48cec8",
+      "size": 2687
+    },
+    "config.json": {
+      "sha256": "ec547e9ac8d964987062919bbc89c9d5145ca7190f8dd7f517041ec6805ee574",
+      "size": 209
+    },
+    "neutts-backbone-q8_0.gguf": {
+      "sha256": "03385d49ed39ff33cb560cb996b4d687c2bd504d9f9cc4bc1e829ee6deb7c119",
+      "size": 54083840
+    },
+    "neutts-decoder-q8_0.gguf": {
+      "sha256": "3d08dd4dc9ba827b15aa14dc6e3f84bf5fee78d72f4e70ceb204090025bdc72d",
+      "size": 24452704
+    },
+    "neutts-voice-encoder-q8_0.gguf": {
+      "sha256": "716fae94ff76eabd4dca162e6b07f37f4c8b020478bf67ee84dc0b7f9a7a4f08",
+      "size": 49207712
+    },
+    "say48.ttsrx": {
+      "sha256": "8da5e0c93733651308ba06277b4ab4082d07a38a505e61ec7e86f7b8a06f6ef5",
+      "size": 116439843
+    },
+    "sr/G_100000.pth": {
+      "sha256": "62c70874ac4efeb4dc9c8aa9dc0a611a951e1c36292abeb4c406d7fb91e0eefc",
+      "size": 1715101
+    },
+    "sr/config.json": {
+      "sha256": "d8a3cbd3d46f87d643a41402cb1670ed20b07503542202b4c3dd5c25f0fe071f",
+      "size": 1292
+    },
+    "sr/speechsr_f32.bin": {
+      "sha256": "9184afbba535fb58d8052ba4ef70708633778e2695f0127a84450fa507c51406",
+      "size": 527008
+    },
+    "sr/speechsr_f32.txt": {
+      "sha256": "6b15680c6741938d9dc70290de33317f2afc16687b5001c2753c8b83a9b73719",
+      "size": 5560
+    }
+  }
+}
