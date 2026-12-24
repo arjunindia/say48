@@ -1,7 +1,7 @@
 {
   "format": "say48-model-bundle",
   "format_version": 1,
-  "created": "2026-12-24T08:53:25+00:00",
+  "created": "2026-12-24T08:54:24+00:00",
   "bundle_file": "say48.ttsrx",
   "components": {
     "tts": {
@@ -27,8 +27,8 @@
   },
   "files": {
     "README.md": {
-      "sha256": "86291b6df7deb7c2ef04bb957495dc222a13b761a879f0a994c2ac67af48cec8",
-      "size": 2687
+      "sha256": "10e5ce937a0a8bcb4b7312b7d5f2854d53c5c755d63be5b5cc7d7b22a9900b74",
+      "size": 2699
     },
     "config.json": {
       "sha256": "ec547e9ac8d964987062919bbc89c9d5145ca7190f8dd7f517041ec6805ee574",

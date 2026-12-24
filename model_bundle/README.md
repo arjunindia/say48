@@ -7,6 +7,7 @@ tags:
 - text-to-speech
 - speech-super-resolution
 - gguf
+- quantized
 - on-device
 - avx2
 language:
