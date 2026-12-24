@@ -1,7 +1,7 @@
 {
   "format": "say48-model-bundle",
   "format_version": 1,
-  "created": "2026-12-24T08:54:57+00:00",
+  "created": "2026-12-24T09:00:49+00:00",
   "bundle_file": "say48.ttsrx",
   "components": {
     "tts": {
@@ -26,9 +26,13 @@
     "code": "MIT (say48 code repository)"
   },
   "files": {
+    "LICENSE": {
+      "sha256": "bd94b97b12bd2f5f70a2d54b51e74a4a9cc057f18684f51492b51f2a8fef2fe9",
+      "size": 11078
+    },
     "README.md": {
-      "sha256": "df1cdcc1c362b5fde2f1c1a9a4814cc9ef598e8d1e9a7e82e18607c853792732",
-      "size": 2678
+      "sha256": "76621bf0ae408efa8bda851e40b9bdb9e0e1054ea671e1e635a5602f130dbb5a",
+      "size": 2749
     },
     "config.json": {
       "sha256": "ec547e9ac8d964987062919bbc89c9d5145ca7190f8dd7f517041ec6805ee574",
@@ -47,8 +51,20 @@
       "size": 49207712
     },
     "say48.ttsrx": {
-      "sha256": "8da5e0c93733651308ba06277b4ab4082d07a38a505e61ec7e86f7b8a06f6ef5",
-      "size": 116439843
+      "sha256": "e2042a0ee035ac5218fb3de64ca016d7cfe376a28484d0fa88f69e83cadb1e93",
+      "size": 116443938
+    },
+    ".cache/huggingface/.gitignore": {
+      "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
+      "size": 1
+    },
+    ".cache/huggingface/CACHEDIR.TAG": {
+      "sha256": "e8893e2dcb3f4545ef67a0a5b7b769113d38eef1aa61c7c7ba14659b02af955f",
+      "size": 195
+    },
+    ".cache/huggingface/download/LICENSE.metadata": {
+      "sha256": "a7abae3ed1f7231d4a3463e3e1bd99e6198f8918f8695af74ea78ab2623e460a",
+      "size": 104
     },
     "sr/G_100000.pth": {
       "sha256": "62c70874ac4efeb4dc9c8aa9dc0a611a951e1c36292abeb4c406d7fb91e0eefc",

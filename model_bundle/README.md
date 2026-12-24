@@ -1,6 +1,6 @@
 ---
 license: other
-license_name: neutts-open-license-1.0
+license_name: neutts-open-license-1.1
 base_model: neuphonic/neutts-mini-1
 pipeline_tag: text-to-speech
 tags:
@@ -69,8 +69,9 @@ y48 = SpeechSR().forward(x16)   # 16 kHz float32 -> 48 kHz float32
 
 ## Licenses
 
-- **NeuTTS Mini 1 weights**: NeuTTS Open License 1.0 (gated upstream). Confirm
-  redistribution rights before publishing this repo publicly.
+- **NeuTTS Mini 1 weights**: NeuTTS Open License 1.1 — the original model's
+  licence, included in full as `LICENSE` (same terms as
+  [neuphonic/neutts-mini-1](https://huggingface.co/neuphonic/neutts-mini-1)).
 - **SpeechSR weights**: from HierSpeech++ (upstream terms apply).
 - **say48 code**: MIT.
 

@@ -130,7 +130,7 @@ def cmd_make(args):
             "f32_txt_size": os.path.getsize(sr_f32_txt),
         },
         "licenses": {
-            "tts": "NeuTTS Open License 1.0 (https://huggingface.co/neuphonic/neutts-mini-1)",
+            "tts": "NeuTTS Open License 1.1 (https://huggingface.co/neuphonic/neutts-mini-1; see LICENSE)",
             "sr": "HierSpeech++ LICENSE (https://github.com/sh-lee-prml/HierSpeechpp)",
             "note": "weights are licensed, not public domain: keep bundles local, do not redistribute",
         },
@@ -144,6 +144,9 @@ def cmd_make(args):
         z.write(sr_cfg, manifest["sr"]["config"])
         z.write(sr_f32_bin, manifest["sr"]["f32_bin"])
         z.write(sr_f32_txt, manifest["sr"]["f32_txt"])
+        license_path = os.path.join(ROOT, "model_bundle", "LICENSE")
+        if os.path.exists(license_path):
+            z.write(license_path, "LICENSE")
         if args.embed:
             for f in TTS_FILES:
                 z.write(os.path.join(snap, f), f"models/{f}")
