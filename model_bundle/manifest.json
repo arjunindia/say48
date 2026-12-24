@@ -1,7 +1,7 @@
 {
   "format": "say48-model-bundle",
   "format_version": 1,
-  "created": "2026-12-24T09:00:49+00:00",
+  "created": "2026-12-24T09:01:16+00:00",
   "bundle_file": "say48.ttsrx",
   "components": {
     "tts": {
@@ -53,18 +53,6 @@
     "say48.ttsrx": {
       "sha256": "e2042a0ee035ac5218fb3de64ca016d7cfe376a28484d0fa88f69e83cadb1e93",
       "size": 116443938
-    },
-    ".cache/huggingface/.gitignore": {
-      "sha256": "684888c0ebb17f374298b65ee2807526c066094c701bcc7ebbe1c1095f494fc1",
-      "size": 1
-    },
-    ".cache/huggingface/CACHEDIR.TAG": {
-      "sha256": "e8893e2dcb3f4545ef67a0a5b7b769113d38eef1aa61c7c7ba14659b02af955f",
-      "size": 195
-    },
-    ".cache/huggingface/download/LICENSE.metadata": {
-      "sha256": "a7abae3ed1f7231d4a3463e3e1bd99e6198f8918f8695af74ea78ab2623e460a",
-      "size": 104
     },
     "sr/G_100000.pth": {
       "sha256": "62c70874ac4efeb4dc9c8aa9dc0a611a951e1c36292abeb4c406d7fb91e0eefc",
