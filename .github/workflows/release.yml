@@ -50,6 +50,7 @@ jobs:
         env:
           CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-*"
           CIBW_SKIP: "*-musllinux_*"
+          CIBW_ARCHS_LINUX: "x86_64"
           # The vendored libneutts.so comes from neutts' manylinux_2_28 wheel,
           # so our wheel must target manylinux_2_28 (not the 2014 default).
           CIBW_MANYLINUX_X86_64_IMAGE: "manylinux_2_28"
