@@ -10,9 +10,12 @@ PocketTTS wrapper):
 2. **Speak**: ``VoiceTTS(voice_path).generate(text)`` — load the vector and
    output audio (float32 samples; optionally super-resolved to 48 kHz).
 
-Requires the gated NeuTTS model via the ``neutts`` package
-(``pip install "say48[tts]"``; accept the licence on
-https://huggingface.co/neuphonic/neutts-mini-1 and provide an HF token).
+The NeuTTS engine is the vendored native runtime (see ``_neutts_engine``);
+no ``neutts`` or Hugging Face package is involved, and nothing is ever
+downloaded. The GGUF model files are supplied by the caller at runtime:
+pass ``models_dir=`` (a folder with the NeuTTS GGUFs), set
+``SAY48_MODELS_DIR``, or load an embed-mode ``.ttsrx`` bundle
+(``say48.load_bundle(...).voice_tts()``).
 Only clone voices you have permission to clone.
 
     from say48 import clone_voice, VoiceTTS
@@ -53,20 +56,19 @@ GAP_MS = 100
 
 
 def _load_engine(seed=None, models_dir=None):
-    try:
-        from neutts import NeuTTSMini
-    except ImportError as e:
-        raise ImportError(
-            'NeuTTS is not installed. Install it with: pip install "say48[tts]" '
-            "(also accept the licence at https://huggingface.co/neuphonic/neutts-mini-1 "
-            "and set HF_TOKEN)"
-        ) from e
+    """Build the native NeuTTS engine from a *local* GGUF folder.
+
+    ``models_dir`` (or ``$SAY48_MODELS_DIR``, or ``load_bundle`` embed mode)
+    is required — the engine never downloads anything and needs no
+    Hugging Face account or token.
+    """
+    from ._neutts_engine import NativeMiniEngine, resolve_models_dir
+
+    folder = resolve_models_dir(models_dir)
     kwargs = {}
-    if models_dir:
-        kwargs["backbone_repo"] = str(models_dir)
     if seed is not None:
         kwargs["seed"] = seed
-    return NeuTTSMini(**kwargs)
+    return NativeMiniEngine(str(folder), **kwargs)
 
 
 def _ensure_encoder(engine, encoder_path):
@@ -277,7 +279,8 @@ class VoiceTTS:
         super_resolve: upsample output to 48 kHz with SpeechSR (24 kHz raw
             NeuTTS output otherwise)
         models_dir: folder with the NeuTTS GGUF files (e.g. from
-            :func:`say48.load_bundle`); downloads/resolves by repo otherwise
+            :func:`say48.load_bundle`), or ``$SAY48_MODELS_DIR``. Required
+            unless a bundle/env supplies it — models are never downloaded.
     """
 
     def __init__(self, voice=None, transcript=None, language="en", seed=None,

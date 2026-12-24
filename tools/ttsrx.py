@@ -19,9 +19,9 @@ import zipfile
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NEUTTS_DIR = os.path.join(ROOT, "apps", "neutts")
-SR_DIR = os.path.join(ROOT, "apps", "speechsr_torch")
-SR_F32_DIR = os.path.join(ROOT, "native", "weights")
+# Canonical exported SpeechSR weights (ship in the package). The original
+# torch checkpoint/config are optional (include with --sr-ckpt/--sr-config).
+SR_F32_DIR = os.path.join(ROOT, "src", "say48", "weights")
 HF_REPO = "neuphonic/neutts-mini-1"
 # Backbone + decoder (inference) and the voice-cloning encoder (only loaded
 # while cloning a voice; synthesis never touches it). Bundling all three
@@ -67,39 +67,62 @@ def read_manifest(path):
 
 
 def cmd_make(args):
+    embed = args.embed
     rev, snap = hf_snapshot()
-    if snap is None or not all(os.path.exists(os.path.join(snap, f)) for f in TTS_FILES):
-        raise SystemExit("NeuTTS model files not found in the HF cache; run the TTS once first")
+    if embed:
+        if snap is None or not all(os.path.exists(os.path.join(snap, f)) for f in TTS_FILES):
+            raise SystemExit(
+                "NeuTTS model files not found in the local HF cache; download them "
+                "once (or build a reference bundle without --embed)"
+            )
+    elif rev is None:
+        raise SystemExit(
+            "NeuTTS model revision not found in the local HF cache; pass --embed "
+            "with the GGUF files present, or set HF_HOME to the cache that has them"
+        )
 
-    if args.no_voice and args.voice:
-        raise SystemExit("--voice and --no-voice are mutually exclusive")
+    if args.voice and (args.voice_transcript is None):
+        raise SystemExit("--voice requires --voice-transcript (exact words spoken in the recording)")
 
     voice_manifest = None
-    voice_path = None
-    if not args.no_voice and args.voice:
-        with open(os.path.join(NEUTTS_DIR, "voices.json"), encoding="utf-8") as f:
-            voices = json.load(f)
-        if args.voice not in voices:
-            raise SystemExit(f"unknown voice {args.voice!r}: {', '.join(voices)}")
-        voice = voices[args.voice]
-        voice_path = os.path.join(NEUTTS_DIR, voice["file"])
+    voice_path = args.voice
+    if voice_path:
+        voice_path = os.path.abspath(voice_path)
         voice_manifest = {
-            "name": args.voice,
+            "name": args.voice_name or os.path.splitext(os.path.basename(voice_path))[0],
             "bundle_path": "voices/" + os.path.basename(voice_path),
-            "transcript": voice["transcript"],
-            "language": voice.get("language"),
+            "transcript": args.voice_transcript,
+            "language": args.language,
             **file_info(voice_path),
         }
-    sr_ckpt = os.path.join(SR_DIR, "speechsr48k", "G_100000.pth")
-    sr_cfg = os.path.join(SR_DIR, "speechsr48k", "config.json")
+
     sr_f32_bin = os.path.join(SR_F32_DIR, "speechsr_f32.bin")
     sr_f32_txt = os.path.join(SR_F32_DIR, "speechsr_f32.txt")
+    if not (os.path.exists(sr_f32_bin) and os.path.exists(sr_f32_txt)):
+        raise SystemExit(f"SpeechSR f32 weights not found in {SR_F32_DIR}")
+
+    sr_ckpt = args.sr_ckpt
+    sr_cfg = args.sr_config
+
+    sr_manifest = {
+        "engine": "hierSpeechpp-speechsr48k",
+        "f32_bin": "sr/speechsr_f32.bin",
+        "f32_bin_sha256": sha256(sr_f32_bin),
+        "f32_bin_size": os.path.getsize(sr_f32_bin),
+        "f32_txt": "sr/speechsr_f32.txt",
+        "f32_txt_sha256": sha256(sr_f32_txt),
+        "f32_txt_size": os.path.getsize(sr_f32_txt),
+    }
+    if sr_ckpt:
+        sr_manifest.update({"ckpt": "sr/G_100000.pth", "ckpt_sha256": sha256(sr_ckpt), "ckpt_size": os.path.getsize(sr_ckpt)})
+    if sr_cfg:
+        sr_manifest.update({"config": "sr/config.json", "config_sha256": sha256(sr_cfg), "config_size": os.path.getsize(sr_cfg)})
 
     manifest = {
         "format": "ttsrx",
         "format_version": 1,
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "mode": "embed" if args.embed else "reference",
+        "mode": "embed" if embed else "reference",
         "tts": {
             "engine": "neutts",
             "repo": HF_REPO,
@@ -108,27 +131,13 @@ def cmd_make(args):
                 f: {
                     "hf_path": f,
                     **file_info(os.path.join(snap, f)),
-                    "bundle_path": f"models/{f}" if args.embed else None,
+                    "bundle_path": f"models/{f}" if embed else None,
                 }
                 for f in TTS_FILES
             },
         },
         "voice": voice_manifest,
-        "sr": {
-            "engine": "hierSpeechpp-speechsr48k",
-            "ckpt": "sr/G_100000.pth",
-            "config": "sr/config.json",
-            "ckpt_sha256": sha256(sr_ckpt),
-            "ckpt_size": os.path.getsize(sr_ckpt),
-            "config_sha256": sha256(sr_cfg),
-            "config_size": os.path.getsize(sr_cfg),
-            "f32_bin": "sr/speechsr_f32.bin",
-            "f32_bin_sha256": sha256(sr_f32_bin),
-            "f32_bin_size": os.path.getsize(sr_f32_bin),
-            "f32_txt": "sr/speechsr_f32.txt",
-            "f32_txt_sha256": sha256(sr_f32_txt),
-            "f32_txt_size": os.path.getsize(sr_f32_txt),
-        },
+        "sr": sr_manifest,
         "licenses": {
             "tts": "NeuTTS Open License 1.1 (https://huggingface.co/neuphonic/neutts-mini-1; see LICENSE)",
             "sr": "HierSpeech++ LICENSE (https://github.com/sh-lee-prml/HierSpeechpp)",
@@ -140,14 +149,16 @@ def cmd_make(args):
         z.writestr("manifest.json", json.dumps(manifest, indent=2))
         if voice_manifest is not None:
             z.write(voice_path, voice_manifest["bundle_path"])
-        z.write(sr_ckpt, manifest["sr"]["ckpt"])
-        z.write(sr_cfg, manifest["sr"]["config"])
-        z.write(sr_f32_bin, manifest["sr"]["f32_bin"])
-        z.write(sr_f32_txt, manifest["sr"]["f32_txt"])
+        if sr_ckpt:
+            z.write(sr_ckpt, sr_manifest["ckpt"])
+        if sr_cfg:
+            z.write(sr_cfg, sr_manifest["config"])
+        z.write(sr_f32_bin, sr_manifest["f32_bin"])
+        z.write(sr_f32_txt, sr_manifest["f32_txt"])
         license_path = os.path.join(ROOT, "model_bundle", "LICENSE")
         if os.path.exists(license_path):
             z.write(license_path, "LICENSE")
-        if args.embed:
+        if embed:
             for f in TTS_FILES:
                 z.write(os.path.join(snap, f), f"models/{f}")
 
@@ -167,7 +178,11 @@ def cmd_inspect(args):
         print(f"voice    : {v['name']}  {v['bundle_path']}  ({v['size'] / 2**10:.0f} KiB, lang {v['language']})")
     else:
         print("voice    : (none - stock voices only)")
-    print(f"sr       : {m['sr']['engine']}  {m['sr']['ckpt']} ({m['sr']['ckpt_size'] / 2**20:.2f} MB)")
+    ckpt = m["sr"].get("ckpt")
+    if ckpt:
+        print(f"sr       : {m['sr']['engine']}  {ckpt} ({m['sr'].get('ckpt_size', 0) / 2**20:.2f} MB)")
+    else:
+        print(f"sr       : {m['sr']['engine']}  (f32 weights only)")
     with zipfile.ZipFile(args.bundle) as z:
         print("entries  : " + ", ".join(z.namelist()))
 
@@ -177,7 +192,10 @@ def cmd_verify(args):
     errors = []
     with zipfile.ZipFile(args.bundle) as z:
         names = set(z.namelist())
-        entries = [m["sr"]["ckpt"], m["sr"]["config"]]
+        entries = []
+        for key in ("ckpt", "config", "f32_bin", "f32_txt"):
+            if m.get("sr", {}).get(key):
+                entries.append(m["sr"][key])
         if m.get("voice"):
             entries.append(m["voice"]["bundle_path"])
         for entry in entries:
@@ -187,14 +205,8 @@ def cmd_verify(args):
             with z.open(m["voice"]["bundle_path"]) as f:
                 if hashlib.sha256(f.read()).hexdigest() != m["voice"]["sha256"]:
                     errors.append("voice hash mismatch")
-        sr_pairs = [("ckpt", "ckpt_sha256"), ("config", "config_sha256")]
-        if m["sr"].get("f32_bin"):
-            sr_pairs += [("f32_bin", "f32_bin_sha256"), ("f32_txt", "f32_txt_sha256")]
-        for entry in (m["sr"]["f32_bin"], m["sr"]["f32_txt"]) if m["sr"].get("f32_bin") else ():
-            if entry not in names:
-                errors.append(f"missing entry: {entry}")
-        for key, sha_key in sr_pairs:
-            if key not in m["sr"] or m["sr"][key] not in names:
+        for key, sha_key in (("ckpt", "ckpt_sha256"), ("config", "config_sha256"), ("f32_bin", "f32_bin_sha256"), ("f32_txt", "f32_txt_sha256")):
+            if not m.get("sr", {}).get(key) or m["sr"][key] not in names:
                 continue
             with z.open(m["sr"][key]) as f:
                 if hashlib.sha256(f.read()).hexdigest() != m["sr"][sha_key]:
@@ -234,8 +246,12 @@ def main():
     p = sub.add_parser("make", help="create a bundle")
     p.add_argument("--out", required=True)
     p.add_argument("--embed", action="store_true", help="store the GGUF files inside the bundle")
-    p.add_argument("--voice", default=None, help="cloned voice to embed (default: none)")
-    p.add_argument("--no-voice", action="store_true", help="explicitly ship no voice file")
+    p.add_argument("--voice", default=None, help="cloned voice file to embed (.mtv/.mtvx); needs --voice-transcript")
+    p.add_argument("--voice-transcript", default=None, help="exact words spoken in --voice")
+    p.add_argument("--voice-name", default=None, help="name for the embedded voice (default: voice filename)")
+    p.add_argument("--language", default="en", help="voice language (default: en)")
+    p.add_argument("--sr-ckpt", default=None, help="optional original SpeechSR checkpoint (.pth) to include")
+    p.add_argument("--sr-config", default=None, help="optional SpeechSR config.json to include")
     p.set_defaults(func=cmd_make)
 
     p = sub.add_parser("inspect", help="show what a bundle contains")

@@ -1,8 +1,6 @@
-"""Tests for the clone/load/synthesize API, with a fake `neutts` engine."""
+"""Tests for the clone/load/synthesize API, with a fake native engine."""
 
 import json
-import sys
-import types
 
 import numpy as np
 import pytest
@@ -14,8 +12,9 @@ class FakeNeuTTSMini:
     instances = []
     calls = []
 
-    def __init__(self, seed=None, **kwargs):
+    def __init__(self, backbone_repo=None, seed=None, **kwargs):
         self._seed = seed
+        self.backbone_repo = backbone_repo
         self.closed = False
         FakeNeuTTSMini.instances.append(self)
 
@@ -39,12 +38,17 @@ class FakeNeuTTSMini:
 
 
 @pytest.fixture()
-def fake_neutts(monkeypatch):
+def fake_neutts(monkeypatch, tmp_path):
     FakeNeuTTSMini.instances.clear()
     FakeNeuTTSMini.calls.clear()
-    mod = types.ModuleType("neutts")
-    mod.NeuTTSMini = FakeNeuTTSMini
-    monkeypatch.setitem(sys.modules, "neutts", mod)
+    # _load_engine resolves a *local* models folder before constructing the
+    # engine: point it at a dummy folder via the env var (no downloads, ever).
+    models = tmp_path / "models"
+    models.mkdir()
+    (models / "neutts-backbone-q8_0.gguf").write_bytes(b"backbone")
+    (models / "neutts-decoder-q8_0.gguf").write_bytes(b"decoder")
+    monkeypatch.setenv("SAY48_MODELS_DIR", str(models))
+    monkeypatch.setattr("say48._neutts_engine.NativeMiniEngine", FakeNeuTTSMini)
     return FakeNeuTTSMini
 
 
@@ -99,12 +103,13 @@ def test_clone_closes_engine_and_copies_encoder(fake_neutts, tmp_path, monkeypat
     import say48
 
     models = tmp_path / "models"
-    models.mkdir()
+    (models / "neutts-backbone-q8_0.gguf").write_bytes(b"b")
+    (models / "neutts-decoder-q8_0.gguf").write_bytes(b"d")
     monkeypatch.setattr(fake_neutts, "_folder", str(models), raising=False)
     encoder = tmp_path / "neutts-voice-encoder-q8_0.gguf"
     encoder.write_bytes(b"encoder")
 
-    say48.clone_voice("rec.wav", "words", tmp_path / "v.mtvx", encoder_path=encoder)
+    say48.clone_voice("rec.wav", "words", tmp_path / "v.mtvx", models_dir=models, encoder_path=encoder)
 
     assert (models / "neutts-voice-encoder-q8_0.gguf").read_bytes() == b"encoder"
     assert fake_neutts.instances[-1].closed  # cloning engine unloaded afterwards
@@ -152,9 +157,37 @@ def test_mtvx_checksum_mismatch_detected(tmp_path):
         say48.unpack_voice(packed, tmp_path / "out.mtv")
 
 
-def test_missing_neutts_gives_install_hint(monkeypatch):
+def test_missing_models_gives_setup_instructions(monkeypatch, tmp_path):
     import say48
 
-    monkeypatch.setitem(sys.modules, "neutts", None)
-    with pytest.raises(ImportError, match=r"say48\[tts\]"):
-        say48.clone_voice("rec.wav", "words", "out.mtv")
+    monkeypatch.delenv("SAY48_MODELS_DIR", raising=False)
+    with pytest.raises(FileNotFoundError, match="SAY48_MODELS_DIR"):
+        say48.VoiceTTS(models_dir=tmp_path / "nope")
+    with pytest.raises(FileNotFoundError, match="SAY48_MODELS_DIR|models_dir"):
+        say48.clone_voice("rec.wav", "words", tmp_path / "out.mtv")
+
+
+def test_models_dir_env_is_used(fake_neutts):
+    import say48
+    from say48._neutts_engine import resolve_models_dir
+
+    folder = resolve_models_dir()
+    assert (folder / "neutts-backbone-q8_0.gguf").exists()
+    say48.VoiceTTS()  # engine built from the env folder (fake records it)
+    assert fake_neutts.instances[-1].backbone_repo == str(folder)
+
+
+def test_missing_native_runtime_gives_fetch_hint(monkeypatch, tmp_path):
+    import say48
+
+    models = tmp_path / "models"
+    models.mkdir()
+    (models / "neutts-backbone-q8_0.gguf").write_bytes(b"b")
+    (models / "neutts-decoder-q8_0.gguf").write_bytes(b"d")
+
+    def _missing():
+        raise ImportError("vendored NeuTTS native runtime is missing ... tools/fetch_neutts_runtime.py")
+
+    monkeypatch.setattr("say48._neutts_engine._load_library", _missing)
+    with pytest.raises(ImportError, match="fetch_neutts_runtime"):
+        say48.clone_voice("rec.wav", "words", tmp_path / "out.mtv", models_dir=models)

@@ -4,5 +4,6 @@ include pyproject.toml
 include setup.py
 recursive-include native/src *.c *.h
 recursive-include src/say48 *.c weights/*.bin weights/*.txt
+recursive-include src/say48/_neutts *.dll *.so *.dylib *.txt *.bin *.mtv *.json *.md
 global-exclude __pycache__
 global-exclude *.py[cod]

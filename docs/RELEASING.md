@@ -24,10 +24,15 @@
 Local checks before tagging:
 
 ```powershell
-uv pip install -e ".[dev,audio]"
+uv pip install -e ".[dev]"
+python tools/fetch_neutts_runtime.py   # vendored NeuTTS runtime (build-time fetch)
 python -m pytest -q
 python -m build            # sdist + wheel sanity check
 ```
+
+The release workflow runs the same fetch step before cibuildwheel and
+before the sdist build, so wheels/sdists ship the runtime in
+`src/say48/_neutts/`; the fetch is git-ignored in checkouts.
 
 ## Hugging Face model bundle (`model_bundle/`)
 

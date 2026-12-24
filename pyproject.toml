@@ -9,7 +9,7 @@ description = "Native SpeechSR-48k super-resolution (16 kHz -> 48 kHz) for the N
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["speech", "super-resolution", "tts", "audio", "avx2"]
+keywords = ["speech", "super-resolution", "tts", "audio", "avx2", "voice-cloning"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -20,15 +20,22 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "soxr>=0.3.7",
+    "soundfile>=0.12",
 ]
+# No `neutts`/`huggingface_hub` dependency: the NeuTTS Mini runtime is
+# vendored (native lib + data, fetched at build time by
+# tools/fetch_neutts_runtime.py) and driven over its C API from
+# say48._neutts_engine. The `tts`/`audio` extras below are empty no-ops,
+# kept so old install commands (`say48[tts]`, `say48[audio]`) keep working;
+# a plain `pip install say48` enables everything.
 
 [project.optional-dependencies]
-audio = ["soundfile>=0.12"]
-tts = ["neutts>=2.0", "soundfile>=0.12"]
+audio = []
+tts = []
 dev = ["pytest", "build"]
 
 [project.scripts]
-say48-sr = "say48.cli:main"
+say48 = "say48.tts_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/arjunindia/say48"

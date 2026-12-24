@@ -5,19 +5,38 @@ __pycache__/
 venv/
 *.egg-info/
 .pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
 
 # Build outputs
 build/
 dist/
+wheelhouse/
+*.whl
+*.tar.gz
 native/build/
 src/say48/_sr*.so
 src/say48/_sr*.pyd
 
 # Local app data / generated audio
 artifacts/
-say48d.log
+*.log
 *.wav
-!tests/fixtures/test16k.wav
+
+# Vendored NeuTTS runtime payload: fetched at build time by
+# tools/fetch_neutts_runtime.py (the licence texts next to it stay tracked).
+src/say48/_neutts/*.dll
+src/say48/_neutts/*.so
+src/say48/_neutts/*.so.*
+src/say48/_neutts/*.dylib
+src/say48/_neutts/data/
+src/say48/_neutts/voices/
+src/say48/_neutts/runtime-licenses/
 
 # Model binaries are distributed via GitHub Releases / Hugging Face, not git.
 # Cloned voice vectors stay local on purpose.
@@ -26,9 +45,19 @@ say48d.log
 model_bundle/*.ttsrx
 model_bundle/*.gguf
 model_bundle/sr/*.pth
+src/say48/_models/
+
+# Secrets / local environment (tokens etc. never committed)
+.env
+.env.*
+!.env.example
 
 # Editor / OS
 .vscode/
 .idea/
+*.swp
+*~
 .DS_Store
+Desktop.ini
 Thumbs.db
+._*

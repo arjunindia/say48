@@ -13,8 +13,16 @@ at a fraction of the memory).
     stream = StreamingSpeechSR(input_sr=24000)  # e.g. NeuTTS output
     out = stream.process(chunk24)               # stable 48 kHz samples
     tail = stream.flush()
+
+Threading: the C engine releases the GIL during ``sr_forward``, and each
+``SpeechSR`` instance serializes its own calls with a lock (its native
+scratch buffers are per-model state). One instance may be shared by many
+threads; separate instances run truly in parallel. ``StreamingSpeechSR``
+is stateful — use one streamer per task/thread (it may share one
+``SpeechSR``).
 """
 
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +44,7 @@ class SpeechSR:
     """16 kHz -> 48 kHz speech super-resolution (one-shot and windowed)."""
 
     def __init__(self, weights_bin=None, weights_txt=None, core=4096, ctx=512, threads=None):
+        self._lock = threading.Lock()
         self._model = NativeModel(weights_bin or DEFAULT_BIN, weights_txt or DEFAULT_TXT)
         if core is not None:
             self._model.set_window(int(core), int(ctx))
@@ -50,11 +59,16 @@ class SpeechSR:
         return np.ascontiguousarray(arr)
 
     def forward(self, x):
-        """Super-resolve a 1-D float32 signal. Returns a new float32 array of 3*len(x)."""
+        """Super-resolve a 1-D float32 signal. Returns a new float32 array of 3*len(x).
+
+        Thread-safe: calls on this instance are serialized, but the native
+        call releases the GIL, so other threads/instances proceed in parallel.
+        """
         arr = self._checked(x)
         out = np.empty(3 * len(arr), dtype=np.float32)
         if len(arr):
-            self._model.forward_into(arr, out)
+            with self._lock:
+                self._model.forward_into(arr, out)
         return out
 
     __call__ = forward
@@ -64,18 +78,22 @@ class SpeechSR:
         dst = np.asarray(out, dtype=np.float32)
         if dst.ndim != 1:
             raise ValueError(f"expected a 1-D output buffer, got shape {dst.shape}")
-        self._model.forward_into(self._checked(x), dst)
+        with self._lock:
+            self._model.forward_into(self._checked(x), dst)
         return out
 
     def set_window(self, core, ctx):
         """core samples per window, ctx of context per side (0 = whole input)."""
-        self._model.set_window(int(core), int(ctx))
+        with self._lock:
+            self._model.set_window(int(core), int(ctx))
 
     def set_threads(self, n):
-        self._model.set_threads(int(n))
+        with self._lock:
+            self._model.set_threads(int(n))
 
     def close(self):
-        self._model.close()
+        with self._lock:
+            self._model.close()
 
     def __enter__(self):
         return self

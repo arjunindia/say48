@@ -39,7 +39,13 @@ def _sha256_file(path):
     return h.hexdigest()
 
 
-def _hf_snapshot(repo, revision):
+def _legacy_snapshot(repo, revision):
+    """Local GGUFs from a pre-existing download cache, if present.
+
+    Pure filesystem lookup (no Hugging Face package, no network): keeps
+    reference bundles working for users whose model files are already in
+    the old cache layout ``~/.cache/huggingface/hub/models--<repo>/...``.
+    """
     home = os.environ.get("HF_HOME") or str(Path.home() / ".cache" / "huggingface")
     snap = Path(home) / "hub" / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
     return snap if snap.is_dir() else None
@@ -83,16 +89,19 @@ class Bundle:
 
     def voice_tts(self, super_resolve=False, seed=None, language="en", **kwargs):
         """Build a :class:`say48.VoiceTTS` using this bundle's engine files
-        (and its cloned voice, if the bundle carries one)."""
+        (and its cloned voice, if the bundle carries one).
+
+        ``models_dir=`` may override the bundle's folder (e.g. for a
+        reference bundle whose GGUFs live elsewhere)."""
         from .tts import VoiceTTS
 
+        kwargs.setdefault("models_dir", str(self.models_dir) if self.models_dir else None)
         return VoiceTTS(
             self.voice_file,
             transcript=self.voice_transcript,
             language=self.voice_language or language,
             seed=seed,
             super_resolve=super_resolve,
-            models_dir=str(self.models_dir) if self.models_dir else None,
             **kwargs,
         )
 
@@ -102,9 +111,10 @@ def load_bundle(path, cache_dir=None):
 
     Extracts embedded files to a content-addressed cache (skipped when already
     present) and resolves model/weight/voice paths. For ``reference`` bundles
-    the GGUFs are located in the local Hugging Face cache at the manifest's
-    revision (``models_dir`` is ``None`` if not downloaded yet — pass the
-    snapshot folder yourself if you have the files elsewhere).
+    the GGUFs are looked up, filesystem-only, in a pre-existing local cache
+    at the manifest's revision (``models_dir`` is ``None`` if not found —
+    pass a folder via ``bundle.voice_tts(models_dir=...)`` or
+    ``$SAY48_MODELS_DIR``). Nothing is ever downloaded.
     """
     path = Path(path)
     if not path.exists():
@@ -135,7 +145,7 @@ def load_bundle(path, cache_dir=None):
     if manifest.get("mode") == "embed":
         models_dir = cache / "models"
     else:
-        models_dir = _hf_snapshot(tts.get("repo", ""), tts.get("revision", ""))
+        models_dir = _legacy_snapshot(tts.get("repo", ""), tts.get("revision", ""))
 
     sr = manifest.get("sr", {})
     entry = lambda key: cache / sr[key] if sr.get(key) else None
@@ -145,7 +155,7 @@ def load_bundle(path, cache_dir=None):
     encoder_file = None
     for fname, info in (tts.get("files") or {}).items():
         if fname.endswith("voice-encoder-q8_0.gguf"):
-            p = cache / info["bundle_path"] if info.get("bundle_path") else _hf_snapshot(tts.get("repo", ""), tts.get("revision", ""))
+            p = cache / info["bundle_path"] if info.get("bundle_path") else _legacy_snapshot(tts.get("repo", ""), tts.get("revision", ""))
             encoder_file = (p / fname) if p and not str(p).endswith(fname) else p
             break
     if encoder_file is None:

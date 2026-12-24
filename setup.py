@@ -41,5 +41,23 @@ ext = Extension(
 
 setup(
     ext_modules=[ext],
-    package_data={"say48": ["weights/*.bin", "weights/*.txt"]},
+    # _neutts/: vendored NeuTTS native runtime (see tools/fetch_neutts_runtime.py;
+    # populated before wheel/sdist builds, absent in a bare checkout).
+    package_data={
+        "say48": [
+            "weights/*.bin",
+            "weights/*.txt",
+            "_neutts/*.dll",
+            "_neutts/*.so",
+            "_neutts/*.dylib",
+            "_neutts/*.txt",
+            "_neutts/*.md",
+            "_neutts/data/*.bin",
+            "_neutts/data/*/*.txt",
+            "_neutts/voices/*.mtv",
+            "_neutts/voices/*.json",
+            "_neutts/voices/*.md",
+            "_neutts/runtime-licenses/*.txt",
+        ]
+    },
 )

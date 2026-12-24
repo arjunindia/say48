@@ -51,7 +51,9 @@ static int Model_init(ModelObject *self, PyObject *args, PyObject *kwargs) {
         PyErr_SetString(PyExc_RuntimeError, "model already initialized");
         return -1;
     }
+    Py_BEGIN_ALLOW_THREADS
     self->model = sr_load(weights_bin, weights_txt);
+    Py_END_ALLOW_THREADS
     if (!self->model) {
         PyErr_SetString(PyExc_RuntimeError, "failed to load SpeechSR weights");
         return -1;
