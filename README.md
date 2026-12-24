@@ -35,19 +35,7 @@ So yeah this project doesnt do anything super special, but is still super useful
 pip install say48-0.1.0-cp312-cp312-win_amd64.whl
 ```
 
-```python
-import numpy as np
-from say48 import SpeechSR, StreamingSpeechSR
-
-sr = SpeechSR()                       # weights ship inside the wheel
-y48 = sr.forward(x16)                 # 16 kHz float32 mono -> 48 kHz float32
-
-stream = StreamingSpeechSR(input_sr=24000)   # e.g. NeuTTS output
-out = stream.process(chunk24)                # stable 48 kHz samples
-tail = stream.flush()
-```
-
-### Voice cloning + TTS (CLI)
+### The CLI
 
 ```powershell
 # speak from a cloned voice (.mtvx) using an embed-mode bundle that carries the GGUFs
@@ -63,7 +51,7 @@ Supply the NeuTTS GGUF model at runtime: pass
 
 ### Voice cloning + TTS (Python)
 
-Clone a voice from a recording, save its vector, then speak with it:
+Clone a voice from a recording and save its vector, then speak with that cloned voice:
 
 ```python
 from say48 import clone_voice, VoiceTTS
@@ -85,9 +73,9 @@ Only clone voices you have permission to clone.
 ```python
 from say48 import load_bundle
 
-bundle = load_bundle("say48.ttsrx")     # extracts to a cache, resolves all paths
-sr = bundle.speech_sr()                 # SpeechSR from the bundled weights
-tts = bundle.voice_tts(super_resolve=True)  # NeuTTS from the bundled GGUFs (+ voice, if any)
+bundle = load_bundle("say48.ttsrx")
+sr = bundle.speech_sr()
+tts = bundle.voice_tts(super_resolve=True)
 wav = tts.generate("Hello there.")
 ```
 
