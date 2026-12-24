@@ -36,6 +36,7 @@ dev = ["pytest", "build"]
 
 [project.scripts]
 say48 = "say48.tts_cli:main"
+say48-clone = "say48.clone_cli:main"
 
 [project.urls]
 Homepage = "https://github.com/arjunindia/say48"
