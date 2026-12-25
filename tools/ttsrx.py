@@ -32,6 +32,9 @@ TTS_FILES = [
     "neutts-voice-encoder-q8_0.gguf",
 ]
 ENCODER_FILE = "neutts-voice-encoder-q8_0.gguf"
+# Extra model-side assets (language dictionaries etc.) bundled alongside GGUFs.
+# Japanese needs its OpenJTalk dictionary in <models_dir>/japanese/sys.dic.
+EXTRA_MODEL_DIRS = ["japanese"]
 
 
 def hf_home():
@@ -59,6 +62,33 @@ def sha256(path):
 
 def file_info(path):
     return {"sha256": sha256(path), "size": os.path.getsize(path)}
+
+
+def collect_extra_model_files(*roots):
+    """Return [(bundle_path, source_path, sha256, size)] for extra model dirs.
+
+    Looks for EXTRA_MODEL_DIRS in each root (first match wins per file).
+    """
+    out = []
+    seen = set()
+    for dirname in EXTRA_MODEL_DIRS:
+        for root in roots:
+            if not root:
+                continue
+            src_dir = os.path.join(root, dirname)
+            if not os.path.isdir(src_dir):
+                continue
+            for name in sorted(os.listdir(src_dir)):
+                src = os.path.join(src_dir, name)
+                if not os.path.isfile(src):
+                    continue
+                rel = f"{dirname}/{name}"
+                if rel in seen:
+                    continue
+                seen.add(rel)
+                out.append((f"models/{rel}", src, sha256(src), os.path.getsize(src)))
+            break
+    return out
 
 
 def read_manifest(path):
@@ -113,6 +143,19 @@ def cmd_make(args):
         "f32_txt_sha256": sha256(sr_f32_txt),
         "f32_txt_size": os.path.getsize(sr_f32_txt),
     }
+
+    # Extra model assets (e.g. Japanese OpenJTalk dict) - include when available.
+    model_bundle_dir = os.path.join(ROOT, "model_bundle")
+    extra_model_files = collect_extra_model_files(snap, model_bundle_dir)
+    extra_manifest = [
+        {
+            "name": bundle_path.removeprefix("models/"),
+            "bundle_path": bundle_path,
+            "sha256": digest,
+            "size": size,
+        }
+        for bundle_path, _src, digest, size in extra_model_files
+    ]
     if sr_ckpt:
         sr_manifest.update({"ckpt": "sr/G_100000.pth", "ckpt_sha256": sha256(sr_ckpt), "ckpt_size": os.path.getsize(sr_ckpt)})
     if sr_cfg:
@@ -135,6 +178,7 @@ def cmd_make(args):
                 }
                 for f in TTS_FILES
             },
+            "extra_files": extra_manifest,
         },
         "voice": voice_manifest,
         "sr": sr_manifest,
@@ -161,6 +205,9 @@ def cmd_make(args):
         if embed:
             for f in TTS_FILES:
                 z.write(os.path.join(snap, f), f"models/{f}")
+        # Always include small extra model assets (e.g. Japanese dict) when present.
+        for bundle_path, src, _digest, _size in extra_model_files:
+            z.write(src, bundle_path)
 
     print(f"wrote {args.out} ({os.path.getsize(args.out) / 2**20:.1f} MB, mode={manifest['mode']})")
 
@@ -173,6 +220,8 @@ def cmd_inspect(args):
     for name, info in m["tts"]["files"].items():
         where = info["bundle_path"] or "HF cache"
         print(f"           {name:<28} {info['size'] / 2**20:>7.1f} MB  {where}")
+    for info in m["tts"].get("extra_files", []):
+        print(f"           {info['name']:<28} {info['size'] / 2**20:>7.1f} MB  {info.get('bundle_path', '(missing)')}")
     v = m.get("voice")
     if v:
         print(f"voice    : {v['name']}  {v['bundle_path']}  ({v['size'] / 2**10:.0f} KiB, lang {v['language']})")
@@ -219,6 +268,16 @@ def cmd_verify(args):
                     with z.open(info["bundle_path"]) as f:
                         if hashlib.sha256(f.read()).hexdigest() != info["sha256"]:
                             errors.append(f"tts hash mismatch: {name}")
+        for info in m["tts"].get("extra_files", []):
+            bp = info.get("bundle_path")
+            if not bp:
+                continue
+            if bp not in names:
+                errors.append(f"missing entry: {bp}")
+            else:
+                with z.open(bp) as f:
+                    if hashlib.sha256(f.read()).hexdigest() != info["sha256"]:
+                        errors.append(f"tts extra hash mismatch: {info.get('name', bp)}")
 
     if args.check_refs:
         rev, snap = hf_snapshot()
