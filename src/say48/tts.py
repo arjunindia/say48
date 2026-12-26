@@ -1,8 +1,5 @@
 """Voice cloning and synthesis on top of NeuTTS Mini 1.
 
-Two operations, mirroring common TTS integrations (e.g. TwitchChatDND's
-PocketTTS wrapper):
-
 1. **Clone**: ``clone_voice(audio_path, transcript, out_path)`` — build a voice
    vector from a recording and save it. Use the single-file ``.mtvx`` format
    (metadata + vector in one file, checksum-verified); legacy ``.mtv`` +

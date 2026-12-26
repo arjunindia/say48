@@ -30,7 +30,7 @@ import numpy as np
 from ._sr import NativeModel
 
 __all__ = ["SpeechSR", "StreamingSpeechSR"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 MODEL_SR = 16000
 OUTPUT_SR = 48000

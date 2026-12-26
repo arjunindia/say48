@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "say48"
-version = "0.1.0"
+version = "0.1.1"
 description = "Native SpeechSR-48k super-resolution (16 kHz -> 48 kHz) for the NeuTTS Mini 1 stack, in C with AVX2/OpenMP kernels."
 readme = "README.md"
 requires-python = ">=3.10"

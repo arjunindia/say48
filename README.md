@@ -34,7 +34,7 @@ So yeah this project doesnt do anything super special, but is still super useful
 Make sure to get the ttsrx model from [https://huggingface.co/arjunbroepic/neutts-mini-1-say48](https://huggingface.co/arjunbroepic/neutts-mini-1-say48)
 
 ```powershell
-pip install say48-0.1.0-cp312-cp312-win_amd64.whl
+pip install say48-0.1.1-cp312-cp312-win_amd64.whl
 ```
 
 ### The CLI

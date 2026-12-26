@@ -25,6 +25,7 @@ src/say48/_sr*.pyd
 
 # Local app data / generated audio
 artifacts/
+bench/results/
 *.log
 *.wav
 
