@@ -6,6 +6,7 @@ previous sentence.
 """
 
 _ENDERS = ".!?…。！？"
+_CJK_ENDERS = "…。！？"
 _CLOSERS = "\"')]”’」』"
 _ABBREV = {
     "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "etc", "e.g", "i.e",
@@ -28,11 +29,16 @@ def split_sentences(text: str, min_chars: int = 8) -> list[str]:
                 i += 1
                 continue
             j = i
+            has_cjk_ender = False
             while j < n and (text[j] in _ENDERS or text[j] in _CLOSERS):
+                if text[j] in _CJK_ENDERS:
+                    has_cjk_ender = True
                 j += 1
             if j < n and not text[j].isspace():
-                i = j
-                continue
+                # CJK sentence punctuation ends sentences without a following space.
+                if not has_cjk_ender:
+                    i = j
+                    continue
             before = text[start:i].split()
             last = before[-1].lower().strip("\"'()[]") if before else ""
             if last in _ABBREV or (len(last) == 1 and last.isalpha()):
